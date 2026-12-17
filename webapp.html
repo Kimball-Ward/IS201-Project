@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rivalry in the Red Zone</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fff;background:#081b12;font-family:Arial,Helvetica,sans-serif}
+    .game-nav{display:flex;justify-content:center;gap:24px;flex-wrap:wrap;padding:14px 10px;background:#07130e;border-bottom:2px solid #235b35}.game-nav a{color:#eaf5eb;font-size:14px;font-weight:bold;text-decoration:none}.game-nav a:hover{color:#ffd34d}
+    main{width:min(100% - 20px,720px);margin:18px auto 30px;text-align:center}h1{margin:8px 0 4px;font-size:clamp(23px,4vw,38px);letter-spacing:1px}.subtitle{margin:0 0 12px;color:#cce4d1;font-size:14px}
+    .hud{display:flex;justify-content:space-between;max-width:620px;margin:0 auto 7px;color:#ffe37a;font-weight:bold}.screen{position:relative;width:min(100%,620px);margin:auto;border:3px solid #e8dfb1;border-radius:8px;overflow:hidden;background:#194b2b;box-shadow:0 12px 36px #0009}canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+    .overlay{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:20px;background:#06150fdd}.overlay[hidden]{display:none}.overlay h2{margin:0;color:#ffda4a;font-size:clamp(23px,5vw,42px)}.overlay p{margin:0;max-width:480px;line-height:1.5}
+    button{border:0;border-radius:5px;padding:12px 22px;color:#14231a;background:#ffd34d;font-weight:800;font-size:16px;cursor:pointer}button:hover{background:#ffe58b}.controls{margin:11px auto;color:#d9e8dc;font-size:13px;line-height:1.7}kbd{padding:2px 6px;border:1px solid #789080;border-radius:4px;background:#183626;color:white}#fire-touch{display:none;margin:0 auto 10px}
+  </style>
+</head>
+<body>
+  <nav class="game-nav" aria-label="Main navigation"><a href="index.html">Home</a><a href="resume.html">Resume</a><a href="fromscratch.html">From Scratch</a><a href="webapp.html">Rivalry Game</a></nav>
+  <main>
+    <h1>RIVALRY IN THE RED ZONE</h1><p class="subtitle">Hold the line, Cougar! Keep the Utes out of the blue end zone.</p>
+    <div class="hud"><span>Score: <b id="score">0</b></span><span>Cosmo lives: <b id="lives">3</b></span></div>
+    <div class="screen"><canvas id="game" width="700" height="900" aria-label="Vertical football themed pixel-art shooter"></canvas>
+      <div class="overlay" id="overlay"><h2 id="overlay-title">Ready, Cougar?</h2><p id="overlay-copy">Move Cosmo along the bottom of the field and throw footballs at the Utah players. Their formation advances one row at a time. Break through to Swoop at the top!</p><button id="start" type="button">Kick off</button></div>
+    </div>
+    <p class="controls"><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> move · <kbd>Space</kbd> throws · On phones, touch left or right side to move, then tap FIRE.</p>
+    <button id="fire-touch" type="button">FIRE</button>
+  </main>
+  <script>
+    (()=>{
+      const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),overlay=document.getElementById('overlay');
+      const scoreNode=document.getElementById('score'),livesNode=document.getElementById('lives'),fireTouch=document.getElementById('fire-touch');
+      const W=canvas.width,H=canvas.height,keys=new Set();let cosmo,players,balls,opponentBalls,swoop,score,lives,running=false,formationDir=1,moveClock=0,stepTimer=0,lastShot=0,lastEnemyShot=0,lastTime=0,touchDir=0;
+
+      function drawField(){
+        const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#438829');g.addColorStop(.5,'#3c8527');g.addColorStop(1,'#367521');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+        // Crowds fill the stands along both sidelines.
+        ctx.fillStyle='#17251d';ctx.fillRect(0,0,66,H);ctx.fillRect(W-66,0,66,H);
+        for(let y=8;y<H;y+=13)for(let side=0;side<2;side++)for(let x=6;x<60;x+=12){ctx.fillStyle=['#ddd8bf','#bd3e43','#e8e9dd','#456bb0','#795b43'][(x+y*3+side*2)%5];ctx.fillRect(side?W-66+x:x,y,7,7)}
+        for(let y=70;y<H-70;y+=235){ctx.fillStyle='#e6e2d4';ctx.fillRect(13,y,40,5);ctx.fillRect(W-53,y,40,5);ctx.fillStyle='#fff';for(let r=0;r<2;r++)for(let c=0;c<5;c++){ctx.fillRect(15+c*8,y-14+r*7,5,4);ctx.fillRect(W-51+c*8,y-14+r*7,5,4)}}
+        const left=66,right=W-66,fieldW=right-left;
+        ctx.fillStyle='#0755a6';ctx.fillRect(left,0,fieldW,80);ctx.fillRect(left,H-80,fieldW,80);
+        ctx.fillStyle='#f6f2e5';ctx.font='bold 40px monospace';ctx.textAlign='center';ctx.fillText('BYU',W/2,52);ctx.fillText('BYU',W/2,H-25);
+        ctx.fillStyle='#dce9cf';ctx.fillRect(left,80,fieldW,3);ctx.fillRect(left,H-83,fieldW,3);
+        for(let y=120;y<H-115;y+=75){ctx.fillStyle='rgba(240,247,227,.48)';ctx.fillRect(left,y,fieldW,2);for(let x=left+38;x<right-24;x+=62){ctx.fillRect(x,y-6,2,7);ctx.fillRect(x,y+2,2,7)}ctx.fillStyle='rgba(242,247,229,.75)';ctx.font='13px monospace';ctx.textAlign='left';ctx.fillText(String(Math.min(50,Math.round(Math.abs(H/2-y)/7)*5)),left+8,y-5);ctx.textAlign='right';ctx.fillText(String(Math.min(50,Math.round(Math.abs(H/2-y)/7)*5)),right-8,y-5)}
+        ctx.fillStyle='rgba(245,249,235,.27)';ctx.font='bold 100px Georgia';ctx.textAlign='center';ctx.fillText('Y',W/2,H/2+35);
+      }
+      function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+      function drawUtah(p){
+        const x=p.x,y=p.y,s=5;
+        // Compact Retro Bowl-style red helmet and white/red football uniform.
+        const rows=['...RRRRR....','..RRRRRRR...','.RRRWWWRRR..','.RRRWWWRRR..','...RRRRR....','..WWWWWWW...','.RRWWWWWRR..','RRRWWWWWRRR.','.SSSWWSSS....','..SSS.SSS...','..DDD.DDD...'];
+        rows.forEach((row,ry)=>[...row].forEach((c,rx)=>{if(c!=='.')rect(x+rx*s,y+ry*s,s,s,{R:'#bd2432',W:'#f4f0e4',S:'#dfa66b',D:'#25272b'}[c])}));
+        rect(x+6*s,y+s,2*s,2,'#f5f1e6');rect(x+8*s,y+3*s,4,2,'#222');rect(x+5*s,y+7*s,5,5,'#f3d34f');
+      }
+      // Pixel-art cougar head, inspired by the supplied reference.
+      function drawCosmo(){
+        const x=cosmo.x,y=cosmo.y,s=7;
+        // Ears and head silhouette
+        rect(x+10*s,y+2*s,6*s,5*s,'#b78042');rect(x+2*s,y+1*s,6*s,7*s,'#b78042');rect(x+18*s,y+1*s,6*s,7*s,'#b78042');
+        rect(x+3*s,y+2*s,4*s,4*s,'#f2dfbd');rect(x+19*s,y+2*s,4*s,4*s,'#f2dfbd');rect(x+4*s,y+3*s,2*s,3*s,'#573a2c');rect(x+20*s,y+3*s,2*s,3*s,'#573a2c');
+        rect(x+4*s,y+6*s,18*s,13*s,'#d9a75f');rect(x+2*s,y+9*s,22*s,7*s,'#d9a75f');
+        // Cheeks, muzzle, eyes, nose and open smile
+        rect(x+4*s,y+11*s,7*s,5*s,'#f4ead7');rect(x+15*s,y+11*s,7*s,5*s,'#f4ead7');rect(x+6*s,y+8*s,5*s,3*s,'#fff8e9');rect(x+15*s,y+8*s,5*s,3*s,'#fff8e9');
+        rect(x+7*s,y+9*s,3*s,3*s,'#20242c');rect(x+16*s,y+9*s,3*s,3*s,'#20242c');rect(x+8*s,y+9*s,1,1,'#fff');rect(x+17*s,y+9*s,1,1,'#fff');
+        rect(x+11*s,y+13*s,4*s,2,'#9a5260');rect(x+10*s,y+15*s,6*s,3,'#30242a');rect(x+11*s,y+16*s,4*s,1,'#e56b75');
+        rect(x+1*s,y+12*s,4*s,1,'#fff1d9');rect(x+21*s,y+12*s,4*s,1,'#fff1d9');
+        // Small blue jersey base under the head
+        rect(x+7*s,y+19*s,12*s,4*s,'#1455a5');rect(x+10*s,y+20*s,6*s,2,'#fff');
+      }
+      // Pixellated red-and-gold Swoop head, loosely guided by the supplied reference.
+      function drawSwoop(){
+        if(swoop.hp<=0)return;const x=swoop.x,y=swoop.y,s=7;
+        ctx.save();ctx.globalAlpha=swoop.hidden?.4:1;
+        // Feathered silhouette, brow, face and cheek feathers
+        rect(x+6*s,y+1*s,14*s,4*s,'#74331f');rect(x+3*s,y+3*s,20*s,10*s,'#8f4328');rect(x+1*s,y+6*s,24*s,12*s,'#77351f');
+        rect(x+3*s,y+5*s,20*s,2*s,'#a9552e');rect(x+4*s,y+13*s,18*s,5*s,'#71301e');
+        // Fierce golden eyes
+        rect(x+4*s,y+7*s,7*s,4*s,'#e0bd54');rect(x+15*s,y+7*s,7*s,4*s,'#e0bd54');rect(x+7*s,y+8*s,3*s,3*s,'#1b1716');rect(x+17*s,y+8*s,3*s,3*s,'#1b1716');
+        // Broad golden eagle beak
+        rect(x+9*s,y+10*s,8*s,3*s,'#f1bd28');rect(x+7*s,y+12*s,12*s,3*s,'#f1bd28');rect(x+10*s,y+15*s,6*s,4*s,'#e9a91b');rect(x+12*s,y+13*s,1,5,'#fff0a0');
+        ctx.restore();
+        // Larger Swoop health bar
+        const bx=105,by=91,bw=W-210;rect(bx,by,bw,13,'#34151a');rect(bx,by,bw*(swoop.hp/swoop.maxHp),13,'#e23b48');ctx.fillStyle='#fff';ctx.font='bold 12px monospace';ctx.textAlign='center';ctx.fillText('SWOOP',W/2,86);
+      }
+      function drawBall(b,color){ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.spin);ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(0,0,9,5,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#f7ead3';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-4,0);ctx.lineTo(4,0);ctx.stroke();ctx.restore()}
+      function draw(){drawField();players.forEach(drawUtah);drawSwoop();balls.forEach(b=>drawBall(b,'#8c4a20'));opponentBalls.forEach(b=>drawBall(b,'#bb2834'));if(lives>0)drawCosmo()}
+      function reset(){
+        cosmo={x:W/2-87,y:H-170,speed:370};balls=[];opponentBalls=[];players=[];
+        const cols=8,rows=5,spacing=61,startX=(W-(cols-1)*spacing)/2-28,startY=145;
+        for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)players.push({x:startX+c*spacing,y:startY+r*61,baseY:startY+r*61,row:r,col:c});
+        swoop={x:W/2-84,y:94,hp:55,maxHp:55,hidden:false};score=0;lives=3;formationDir=1;moveClock=0;stepTimer=0;lastEnemyShot=0;scoreNode.textContent=score;livesNode.textContent=lives;
+      }
+      function throwBall(now){if(now-lastShot<230)return;lastShot=now;balls.push({x:cosmo.x+87,y:cosmo.y-2,v:-480,spin:0})}
+      function gameOver(win){running=false;overlay.hidden=false;fireTouch.style.display='none';document.getElementById('overlay-title').textContent=win?'Touchdown! You win!':'Game over';document.getElementById('overlay-copy').textContent=win?'Swoop is defeated! Final score: '+score+'.':'The Utes reached the end zone. Final score: '+score+'.';document.getElementById('start').textContent='Play again'}
+      function update(dt,now){
+        const left=keys.has('ArrowLeft')||keys.has('a')||keys.has('A')||touchDir<0,right=keys.has('ArrowRight')||keys.has('d')||keys.has('D')||touchDir>0;
+        if(left)cosmo.x-=cosmo.speed*dt;if(right)cosmo.x+=cosmo.speed*dt;cosmo.x=Math.max(73,Math.min(W-248,cosmo.x));if(keys.has(' ')||keys.has('Spacebar'))throwBall(now);
+        // All surviving Utah players keep their formation. They jitter side-to-side together,
+        // then take one coordinated step down when the formation reaches a boundary.
+        moveClock+=dt;const sway=Math.sin(moveClock*7.3)*20+Math.sin(moveClock*13.7)*9;let edge=false;
+        const formationSpeed=125+Math.sin(moveClock*4.2)*78+Math.sin(moveClock*8.6)*31;
+        players.forEach(p=>{p.x+=formationDir*formationSpeed*dt;p.y=p.baseY+sway;if(p.x<92||p.x>W-155)edge=true});
+        stepTimer+=dt;if(edge&&stepTimer>.35){formationDir*=-1;stepTimer=0;players.forEach(p=>p.baseY+=38)}
+        // Swoop stays behind the player ranks until its protection thins out.
+        const screenLine=players.length?Math.min(...players.map(p=>p.y)):H; swoop.hidden=players.length>0&&screenLine<205;
+        if(now-lastEnemyShot>Math.max(280,720-score/80)){lastEnemyShot=now;if(players.length){const p=players[Math.floor(Math.random()*players.length)];opponentBalls.push({x:p.x+27,y:p.y+55,v:185+Math.random()*160,spin:0})}else if(swoop.hp>0)opponentBalls.push({x:swoop.x+84,y:swoop.y+125,v:220,spin:0})}
+        balls.forEach(b=>{b.y+=b.v*dt;b.spin+=dt*12});opponentBalls.forEach(b=>{b.y+=b.v*dt;b.spin-=dt*13});balls=balls.filter(b=>b.y>-15);opponentBalls=opponentBalls.filter(b=>b.y<H+15);
+        for(let i=balls.length-1;i>=0;i--){const b=balls[i],hit=players.findIndex(p=>b.x>p.x&&b.x<p.x+60&&b.y>p.y&&b.y<p.y+58);if(hit>=0){players.splice(hit,1);balls.splice(i,1);score+=100;scoreNode.textContent=score;continue}if(swoop.hp>0&&!swoop.hidden&&b.x>swoop.x&&b.x<swoop.x+168&&b.y>swoop.y&&b.y<swoop.y+140){swoop.hp--;balls.splice(i,1);score+=25;scoreNode.textContent=score}}
+        for(let i=opponentBalls.length-1;i>=0;i--){const b=opponentBalls[i];if(b.y>cosmo.y-10&&b.y<cosmo.y+35&&b.x>cosmo.x&&b.x<cosmo.x+174){opponentBalls.splice(i,1);lives--;livesNode.textContent=lives}}
+        if(lives<=0){gameOver(false);return}if(players.some(p=>p.y>cosmo.y-50)){gameOver(false);return}if(players.length===0&&swoop.hp<=0)gameOver(true)
+      }
+      function frame(now){if(!running)return;const dt=Math.min((now-lastTime)/1000,.04);lastTime=now;update(dt,now);draw();if(running)requestAnimationFrame(frame)}
+      document.getElementById('start').addEventListener('click',()=>{reset();overlay.hidden=true;running=true;fireTouch.style.display='block';lastTime=performance.now();requestAnimationFrame(frame)});
+      document.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys.add(e.key)});document.addEventListener('keyup',e=>keys.delete(e.key));
+      canvas.addEventListener('pointerdown',e=>{const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W;touchDir=x<W/2?-1:1});canvas.addEventListener('pointerup',()=>touchDir=0);canvas.addEventListener('pointerleave',()=>touchDir=0);fireTouch.addEventListener('click',()=>throwBall(performance.now()));
+      reset();draw();
+    })();
+  </script>
+</body>
+</html>
