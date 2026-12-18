@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BYU game</title>
+<style>
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: #0b2410; color: #fff;
+    font-family: "Trebuchet MS", Verdana, sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; padding: 12px; box-sizing: border-box; min-height: 100vh;
+  }
+  h1 { margin: 0; font-size: clamp(1.3rem, 3.5vw, 2rem); letter-spacing: .02em; }
+  .site-nav { display:flex; gap:16px; justify-content:center; flex-wrap:wrap; width:100%; padding:6px 0; }
+  .site-nav a { color:#fff; font-weight:bold; text-decoration:none; }
+  .site-nav a:hover, .site-nav a:focus { color:#ffe27a; text-decoration:underline; }
+  #wrap { width: 100%; max-width: 800px; }
+  canvas {
+    display: block; width: 100%; height: auto; background: #2f7d32;
+    border: 4px solid #fff; border-radius: 8px; box-sizing: border-box;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  p { margin: 0; font-size: .95rem; opacity: .85; text-align: center; }
+</style>
+</head>
+<body>
+  <nav class="site-nav" aria-label="Main navigation"><a href="index.html">Home</a><a href="resume.html">Resume</a><a href="fromscratch.html">From Scratch</a><a href="byu-keepy-uppy.html">BYU game</a></nav>
+  <h1>BYU game</h1>
+  <div id="wrap"><canvas id="game" aria-label="Football keep-it-up game"></canvas></div>
+  <p>Move your mouse, drag your finger, or use the ← → keys. Click or press Space to start.</p>
+
+<script>
+(() => {
+  const W = 800, H = 600, EZ = 548, PT = 500, PH = 30, PW = 150;
+  const A = 28, B = 15, INERTIA = (A * A + B * B) / 4;      // football half-length, half-width, moment of inertia
+  const cv = document.getElementById('game'), ctx = cv.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = W * dpr; cv.height = H * dpr;
+
+  let state = 'ready', score = 0, best = 0, level = 0, toast = 0, toastText = '', overAt = 0, cooldown = 0;
+  try { best = +localStorage.getItem('byuKeepItUpBest') || 0; } catch (e) {}
+
+  const ball = { x: W / 2, y: 90, vx: 0, vy: 0, a: 0.4, w: 0 };
+  const pad = { x: W / 2, vx: 0, target: W / 2 };
+  const keys = {};
+
+  const gravity = () => Math.min(1500, 1100 + level * 40);
+  const wallBounce = () => Math.min(0.98, 0.62 + level * 0.06);
+  const minKick = () => Math.min(1180, 740 + level * 65);
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  // Farthest point of the (elliptical) football along direction d
+  function support(d) {
+    const c = Math.cos(ball.a), s = Math.sin(ball.a);
+    const lx = d.x * c + d.y * s, ly = -d.x * s + d.y * c;
+    const e = Math.sqrt(A * A * lx * lx + B * B * ly * ly);
+    const px = A * A * lx / e, py = B * B * ly / e;
+    return { x: ball.x + px * c - py * s, y: ball.y + px * s + py * c, e };
+  }
+
+  // Impulse bounce at contact point p against a surface with normal n (pointing at the ball)
+  function bounce(n, p, sv, e, mu) {
+    const rx = p.x - ball.x, ry = p.y - ball.y;
+    const vx = ball.vx - ball.w * ry - sv.x, vy = ball.vy + ball.w * rx - sv.y;
+    const vn = vx * n.x + vy * n.y;
+    if (vn >= 0) return 0;
+    const rn = rx * n.y - ry * n.x;
+    const j = -(1 + e) * vn / (1 + rn * rn / INERTIA);
+    ball.vx += j * n.x; ball.vy += j * n.y; ball.w += j * rn / INERTIA;
+    const wx = ball.vx - ball.w * ry - sv.x, wy = ball.vy + ball.w * rx - sv.y;
+    const tx = -n.y, ty = n.x, vt = wx * tx + wy * ty;
+    const rt = rx * ty - ry * tx;
+    const jt = clamp(-vt / (1 + rt * rt / INERTIA), -mu * j, mu * j);
+    ball.vx += jt * tx; ball.vy += jt * ty; ball.w += jt * rt / INERTIA;
+    ball.w = clamp(ball.w, -26, 26);
+    return -vn;
+  }
+
+  function wall(n, dist) {
+    const pen = support(n).e - dist;
+    if (pen <= 0) return;
+    bounce(n, support({ x: -n.x, y: -n.y }), { x: 0, y: 0 }, wallBounce(), 0.25);
+    ball.x += n.x * pen; ball.y += n.y * pen;
+  }
+
+  function paddleHit() {
+    const q = support({ x: 0, y: 1 });
+    if (cooldown > 0 || ball.y >= PT || q.y < PT || q.y > PT + PH) return;
+    if (q.x < pad.x - PW / 2 - 8 || q.x > pad.x + PW / 2 + 8) return;
+    const off = clamp((q.x - pad.x) / (PW / 2), -1, 1);
+    const len = Math.hypot(off * 0.32, 1);
+    const n = { x: off * 0.32 / len, y: -1 / len };      // slightly curved paddle: aim with where you hit
+    const hit = bounce(n, q, { x: pad.vx, y: 0 }, 0.75, 0.35);
+    ball.y -= q.y - PT;
+    if (hit <= 0) return;
+    cooldown = 0.08;
+    score++;
+    if (ball.vy > -minKick()) ball.vy = -minKick() - Math.random() * 40;
+    ball.vx = clamp(ball.vx + off * 140 + (Math.random() - 0.5) * (60 + level * 35), -750, 750);
+    const lv = Math.floor(score / 6);
+    if (lv > level) {
+      level = lv;
+      toastText = level < 4 ? 'Quarter ' + (level + 1) : 'Overtime';
+      toast = 1.5;
+    }
+  }
+
+  function step(dt) {
+    cooldown -= dt;
+    ball.vy += gravity() * dt;
+    ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+    ball.a += ball.w * dt; ball.w *= 1 - 0.12 * dt;
+    wall({ x: 1, y: 0 }, ball.x);
+    wall({ x: -1, y: 0 }, W - ball.x);
+    wall({ x: 0, y: 1 }, ball.y);
+    paddleHit();
+    if (support({ x: 0, y: 1 }).y >= EZ) {
+      state = 'over'; overAt = performance.now();
+      if (score > best) { best = score; try { localStorage.setItem('byuKeepItUpBest', best); } catch (e) {} }
+    }
+  }
+
+  function reset() {
+    score = 0; level = 0; toast = 0; cooldown = 0;
+    ball.x = W / 2 + (Math.random() - 0.5) * 300; ball.y = 70;
+    ball.vx = (Math.random() - 0.5) * 160; ball.vy = 0;
+    ball.a = Math.random() * 6; ball.w = (Math.random() - 0.5) * 8;
+  }
+
+  function start() {
+    if (state === 'play') return;
+    if (state === 'over' && performance.now() - overAt < 500) return;
+    reset(); state = 'play';
+  }
+
+  function movePad(dt) {
+    const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    if (dir) pad.target = clamp(pad.target + dir * 800 * dt, PW / 2, W - PW / 2);
+    pad.vx = clamp((pad.target - pad.x) * 20, -2600, 2600);
+    pad.x = clamp(pad.x + pad.vx * dt, PW / 2, W - PW / 2);
+  }
+
+  // ---------- drawing ----------
+  function rr(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  function drawField() {
+    const h = EZ / 9, nums = ['10', '20', '30', '40', '50', '40', '30', '20', '10'];
+    for (let i = 0; i < 9; i++) { ctx.fillStyle = i % 2 ? '#2c7a34' : '#35893d'; ctx.fillRect(0, i * h, W, h); }
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3;
+    for (let i = 1; i < 9; i++) { ctx.beginPath(); ctx.moveTo(0, i * h); ctx.lineTo(W, i * h); ctx.stroke(); }
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 45; i++) {
+      const y = i * h / 5;
+      for (const x of [W * 0.34, W * 0.66]) { ctx.beginPath(); ctx.moveTo(x - 7, y); ctx.lineTo(x + 7, y); ctx.stroke(); }
+    }
+    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.font = 'bold 26px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    nums.forEach((n, i) => { ctx.fillText(n, 48, (i + 0.5) * h); ctx.fillText(n, W - 48, (i + 0.5) * h); });
+    ctx.fillStyle = '#002e5d'; ctx.fillRect(0, EZ, W, H - EZ);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, EZ, W, 4);
+    ctx.font = 'bold 22px "Trebuchet MS", sans-serif'; ctx.fillText('END ZONE', W / 2, EZ + (H - EZ) / 2 + 2);
+  }
+
+  function drawY(cx, cy, s) {
+    const pts = [[-.5,-.5],[-.2,-.5],[0,-.1],[.2,-.5],[.5,-.5],[.15,.12],[.15,.5],[-.15,.5],[-.15,.12]];
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](cx + x * s, cy + y * s));
+    ctx.closePath(); ctx.fillStyle = '#002e5d'; ctx.fill();
+  }
+
+  function drawPad() {
+    const x = pad.x - PW / 2;
+    rr(x, PT, PW, PH, 10); ctx.fillStyle = '#0a4fa8'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.fillStyle = '#fff';
+    for (const o of [14, 23]) { ctx.fillRect(x + o, PT + 5, 4, PH - 10); ctx.fillRect(x + PW - o - 4, PT + 5, 4, PH - 10); }
+    rr(pad.x - 32, PT + 3, 64, PH - 6, 7); ctx.fillStyle = '#fff'; ctx.fill();
+    drawY(pad.x, PT + PH / 2, PH - 11);
+  }
+
+  function drawBall() {
+    ctx.save(); ctx.translate(ball.x, ball.y); ctx.rotate(ball.a);
+    ctx.beginPath(); ctx.moveTo(-A, 0);
+    ctx.bezierCurveTo(-A * .55, -B * 1.4, A * .55, -B * 1.4, A, 0);
+    ctx.bezierCurveTo(A * .55, B * 1.4, -A * .55, B * 1.4, -A, 0); ctx.closePath();
+    const g = ctx.createLinearGradient(0, -B, 0, B);
+    g.addColorStop(0, '#b06a32'); g.addColorStop(1, '#6a3412');
+    ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#3d1d08'; ctx.stroke();
+    ctx.save(); ctx.clip(); ctx.fillStyle = '#fff';
+    for (const sx of [-1, 1]) { ctx.fillRect(sx * A * .66 - 5, -B * 2, 3, B * 4); ctx.fillRect(sx * A * .66 + 1, -B * 2, 3, B * 4); }
+    ctx.restore();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-A * .32, 0); ctx.lineTo(A * .32, 0); ctx.stroke();
+    for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * A * .14, -4); ctx.lineTo(i * A * .14, 4); ctx.stroke(); }
+    ctx.restore();
+  }
+
+  function drawHud() {
+    ctx.textBaseline = 'alphabetic';
+    rr(14, 14, 150, 66, 10); ctx.fillStyle = 'rgba(0,30,70,.85)'; ctx.fill();
+    ctx.textAlign = 'left'; ctx.fillStyle = '#fff';
+    ctx.font = 'bold 38px "Trebuchet MS", sans-serif'; ctx.fillText(score, 28, 54);
+    ctx.font = '15px "Trebuchet MS", sans-serif'; ctx.fillText('paddle bounces', 28, 72);
+    rr(W - 164, 14, 150, 66, 10); ctx.fillStyle = 'rgba(0,30,70,.85)'; ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'right';
+    ctx.font = 'bold 20px "Trebuchet MS", sans-serif';
+    ctx.fillText(level < 4 ? 'Quarter ' + (level + 1) : 'Overtime', W - 28, 44);
+    ctx.font = '16px "Trebuchet MS", sans-serif'; ctx.fillText('Best: ' + best, W - 28, 68);
+  }
+
+  function drawPanel(title, lines) {
+    rr(W / 2 - 270, 150, 540, 230, 14); ctx.fillStyle = 'rgba(0,30,70,.93)'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#fff';
+    ctx.font = 'bold 36px "Trebuchet MS", sans-serif'; ctx.fillText(title, W / 2, 205);
+    ctx.font = '18px "Trebuchet MS", sans-serif';
+    lines.forEach((l, i) => ctx.fillText(l, W / 2, 248 + i * 30));
+  }
+
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawField(); drawBall(); drawPad(); drawHud();
+    if (toast > 0 && state === 'play') {
+      ctx.globalAlpha = Math.min(1, toast); ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+      ctx.font = 'bold 44px "Trebuchet MS", sans-serif'; ctx.fillText(toastText, W / 2, 140); ctx.globalAlpha = 1;
+    }
+    if (state === 'ready') drawPanel('Keep it up!', [
+      'Bounce the football off your BYU paddle.',
+      'Don\u2019t let it fall into the end zone.',
+      'Move with the mouse, your finger, or \u2190 \u2192 keys.',
+      'Click or press Space to kick off.']);
+    if (state === 'over') drawPanel('Ball in the end zone', [
+      'You made ' + score + ' paddle bounce' + (score === 1 ? '' : 's') + '.',
+      score && score >= best ? 'New best score!' : 'Best: ' + best,
+      '', 'Click or press Space to play again.']);
+  }
+
+  // ---------- loop & input ----------
+  let last = performance.now(), acc = 0;
+  function frame(t) {
+    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    movePad(dt);
+    if (toast > 0) toast -= dt;
+    if (state === 'play') { acc += dt; while (acc >= 1 / 120 && state === 'play') { step(1 / 120); acc -= 1 / 120; } }
+    draw(); requestAnimationFrame(frame);
+  }
+
+  function pointerX(e) { const r = cv.getBoundingClientRect(); return (e.clientX - r.left) / r.width * W; }
+  cv.addEventListener('pointermove', e => { pad.target = clamp(pointerX(e), PW / 2, W - PW / 2); });
+  cv.addEventListener('pointerdown', e => { pad.target = clamp(pointerX(e), PW / 2, W - PW / 2); start(); });
+  window.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { keys.left = true; e.preventDefault(); }
+    else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { keys.right = true; e.preventDefault(); }
+    else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); start(); }
+  });
+  window.addEventListener('keyup', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+  });
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

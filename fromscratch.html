@@ -3,11 +3,215 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Colorado's 14ers</title>
     <link rel="stylesheet" href="css/fromscratch.css">
 </head>
 <body>
-    <header class="title-header" header> My passion for the outdoors</header>
-    
+    <nav class="page-nav" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="resume.html">Resume</a>
+        <a href="byu-keepy-uppy.html">BYU game</a>
+    </nav>
+    <header class="title-header">
+        <h1>Colorado's 14ers</h1>
+        <p>Kimball's guide to Colorado's high peaks</p>
+    </header>
+
+    <main>
+        <section id="overview" class="content-section">
+            <h2>14ers: An Overview</h2>
+            <p>A <strong>14er</strong> (or fourteener) is a mountain peak that rises at least 14,000 feet above sea level. Colorado has more 14ers than any other state, including the highest peaks in the Rocky Mountains.</p>
+
+            <nav class="section-jumps" aria-label="Jump to a page section">
+                <a href="#popular-peaks">Explore the featured peaks</a>
+                <a href="#wildlife">Learn about mountain wildlife</a>
+                <a href="#dashboard-heading">View the 14ers dashboard</a>
+            </nav>
+
+            <h3>Quick Facts</h3>
+            <ul>
+                <li><strong>How many:</strong> 58 named peaks rise above 14,000 feet. Using the stricter 300-foot prominence rule, the commonly used official list has 53; the other five are considered sub-peaks of nearby summits. <a href="https://www.colorado.com/activities/14ers" target="_blank" rel="noopener noreferrer">Colorado's tourism overview</a> · <a href="https://www.14ers.com/info_peak.php" target="_blank" rel="noopener noreferrer">14ers.com peak rankings</a></li>
+                <li><strong>Altitude range:</strong> From just over 14,000 feet to Mount Elbert at about 14,440 feet, Colorado's highest point.</li>
+                <li><strong>Where they are:</strong> Across ranges including the Sawatch, Front Range, San Juan, Elk, Sangre de Cristo, and Tenmile-Mosquito ranges.</li>
+                <li><strong>Difficulty:</strong> Routes are commonly rated with the Yosemite Decimal System (YDS). A route receives the rating of its hardest section. <a href="https://www.14ers.com/difficultyratings.php" target="_blank" rel="noopener noreferrer">Read about the YDS ratings</a>.</li>
+            </ul>
+
+            <h3>Approximate Route Difficulty Classes</h3>
+            <ol class="difficulty-list">
+                <li><strong>Class 1 (about 8 peaks):</strong> Trail hiking, generally without using hands. Examples include Quandary, Grays, Elbert, and Bierstadt.
+                    <ul><li>Focus: follow a trail; no scrambling is generally required.</li></ul>
+                </li>
+                <li><strong>Class 2 (the majority):</strong> More difficult hiking, sometimes off trail over loose rock; hands may be used for balance. Examples include Torreys, Mount Massive, and Blanca.
+                    <ul><li>Focus: uneven terrain and route-finding may be part of the hike.</li></ul>
+                </li>
+                <li><strong>Class 3 (roughly a dozen):</strong> Scrambling that frequently uses hands, with exposure to falls. Examples include Longs Peak and Mount Sneffels.
+                    <ul><li>Focus: hands-on climbing moves without necessarily using a rope.</li></ul>
+                </li>
+                <li><strong>Class 4 (a handful):</strong> Steep, exposed scrambling where a fall can have serious consequences. Examples include Capitol Peak, Pyramid Peak, and the Maroon Bells.
+                    <ul><li>Focus: significant exposure; conditions and route choice affect the challenge.</li></ul>
+                </li>
+            </ol>
+
+            <h3 id="dashboard-heading">14ers Dashboard</h3>
+            <div class="tableau-wrap">
+                <div class="tableauPlaceholder" id="viz1797552917834">
+                    <noscript>
+                        <a href="https://public.tableau.com/views/D38C5ND8X/1">
+                            <img alt="14ers Dashboard" src="https://public.tableau.com/static/images/D3/D38C5ND8X/1_rss.png" style="border:none">
+                        </a>
+                    </noscript>
+                    <object class="tableauViz" style="display:none;">
+                        <param name="host_url" value="https%3A%2F%2Fpublic.tableau.com%2F">
+                        <param name="embed_code_version" value="3">
+                        <param name="path" value="shared%2FD38C5ND8X">
+                        <param name="toolbar" value="yes">
+                        <param name="static_image" value="https://public.tableau.com/static/images/D3/D38C5ND8X/1.png">
+                        <param name="animate_transition" value="yes">
+                        <param name="display_static_image" value="yes">
+                        <param name="display_spinner" value="yes">
+                        <param name="display_overlay" value="yes">
+                        <param name="display_count" value="yes">
+                        <param name="language" value="en-US">
+                    </object>
+                </div>
+            </div>
+            <script>
+                const tableauContainer = document.getElementById('viz1797552917834');
+                const tableauViz = tableauContainer.querySelector('object');
+                tableauViz.style.width = '100%';
+                tableauViz.style.height = '827px';
+                const tableauScript = document.createElement('script');
+                tableauScript.src = 'https://public.tableau.com/javascripts/api/viz_v1.js';
+                tableauViz.parentNode.insertBefore(tableauScript, tableauViz);
+            </script>
+        </section>
+
+        <section id="popular-peaks" class="content-section">
+            <h2>Four Popular 14ers</h2>
+            <p>These popular summits offer different routes, landscapes, and challenges in Colorado's high country.</p>
+            <div class="peak-grid">
+                <article class="peak-card">
+                    <img src="assets/img/biestadt.jpg" alt="Mount Bierstadt in Colorado">
+                    <h3>Mount Bierstadt (14,065 ft)</h3>
+                    <ul>
+                        <li>Named after painter Albert Bierstadt, known for his Western landscapes.</li>
+                        <li>Originally called Whitney Peak; it was renamed in the early 1900s.</li>
+                        <li>One of the most popular beginner 14ers and one of the closest to Denver. The trailhead is at Guanella Pass.</li>
+                        <li>The jagged Sawtooth Ridge connects Bierstadt to Mount Evans and is a well-known scramble for experienced climbers.</li>
+                        <li>Mountain goats and marmots are often spotted on the trail.</li>
+                    </ul>
+                </article>
+                <article class="peak-card">
+                    <img src="assets/img/elbert.jpg" alt="Mount Elbert in Colorado">
+                    <h3>Mount Elbert (14,440 ft)</h3>
+                    <ul>
+                        <li>The highest peak in Colorado and the Rocky Mountain chain.</li>
+                        <li>The second-highest peak in the contiguous United States, after Mount Whitney in California.</li>
+                        <li>Named after Samuel Elbert, a territorial governor of Colorado.</li>
+                        <li>Located near Leadville, one of the highest towns in the United States.</li>
+                        <li>Its standard routes are nontechnical in suitable conditions, but a 14er still requires preparation for altitude, weather, and changing trail conditions.</li>
+                    </ul>
+                </article>
+                <article class="peak-card">
+                    <img src="assets/img/graystorreys.jpg" alt="Grays Peak and Torreys Peak">
+                    <h3>Grays Peak (14,278 ft) &amp; Torreys Peak (14,267 ft)</h3>
+                    <h4>Grays Peak</h4>
+                    <ul>
+                        <li>Grays is the highest point on the Continental Divide in the United States.</li>
+                        <li>Rain falling on opposite sides of the Divide drains toward the Pacific or Atlantic oceans.</li>
+                        <li>Named for botanist Asa Gray by fellow botanist Charles Parry.</li>
+                    </ul>
+                    <h4>Torreys Peak</h4>
+                    <ul>
+                        <li>Named for botanist John Torrey, Asa Gray's mentor; Parry named the neighboring peaks for the two botanists.</li>
+                        <li>A saddle connects Torreys and Grays, and many hikers summit both in one day (about 8 miles round trip).</li>
+                        <li>The trailhead is near Silver Plume, just off I-70, about an hour from Denver.</li>
+                        <li>Kelso Ridge is a steeper, more exposed route for experienced hikers.</li>
+                    </ul>
+                </article>
+                <article class="peak-card">
+                    <img src="assets/img/quandary.jpg" alt="Quandary Peak in Colorado">
+                    <h3>Quandary Peak (14,265 ft)</h3>
+                    <ul>
+                        <li>The highest peak in the Tenmile Range, near Breckenridge.</li>
+                        <li>Its name is said to come from miners who were puzzled about the ore they found there.</li>
+                        <li>One of Colorado's most climbed 14ers, known for easy access and the straightforward East Ridge route.</li>
+                        <li>Mountain goats are often seen near the summit.</li>
+                    </ul>
+                </article>
+            </div>
+        </section>
+
+        <section id="wildlife" class="content-section">
+            <img class="animal-banner" src="assets/img/mountainanimals.jpeg" alt="Wildlife found in Colorado's mountain environment">
+            <h2>5 Animals on 14er Peaks</h2>
+            <ol class="animal-list">
+                <li>
+                    <h3>Mountain Goats</h3>
+                    <ul>
+                        <li>Often seen on steep cliffs and rocky ridges, including popular peaks such as Quandary and Huron.</li>
+                        <li>They may gather around mineral sources; observe from a distance and never approach or feed them.</li>
+                        <li>They mostly remain in Colorado's high mountain ranges year-round and seldom go below treeline except during severe winter weather.</li>
+                        <li>Mountain goats were introduced to Colorado in 1947.</li>
+                        <li>Learn more: <a href="https://cpw.state.co.us/species/mountain-goat" target="_blank" rel="noopener noreferrer">Colorado Parks and Wildlife</a>.</li>
+                    </ul>
+                </li>
+                <li>
+                    <h3>Bighorn Sheep</h3>
+                    <ul>
+                        <li>The Rocky Mountain bighorn sheep is Colorado's official state animal.</li>
+                        <li>They are often spotted on rugged ledges, cliffs, and canyon walls.</li>
+                        <li>They are primarily grazers, feeding on grasses in meadows and alpine tundra.</li>
+                        <li>Adult rams have large, curled horns; ewes have shorter, more slender horns.</li>
+                        <li>Learn more: <a href="https://cpw.state.co.us/species/rocky-mountain-bighorn-sheep" target="_blank" rel="noopener noreferrer">Colorado Parks and Wildlife</a>.</li>
+                    </ul>
+                </li>
+                <li>
+                    <h3>Yellow-bellied Marmots</h3>
+                    <ul>
+                        <li>They sun themselves on boulders and give a sharp whistle when alarmed.</li>
+                        <li>They may chew on trekking poles, boots, or other gear left unattended, so keep equipment close.</li>
+                        <li>They live in burrows among rocky areas, often near grassy meadows.</li>
+                        <li>They hibernate for much of the winter, commonly around six to eight months.</li>
+                        <li>Learn more: <a href="https://home.nps.gov/romo/learn/nature/marmot.htm" target="_blank" rel="noopener noreferrer">Rocky Mountain National Park</a>.</li>
+                    </ul>
+                </li>
+                <li>
+                    <h3>American Pikas</h3>
+                    <ul>
+                        <li>These small mammals are related to rabbits and hares and live among alpine rock fields, called talus.</li>
+                        <li>They do not hibernate; they stay active through winter in tunnels beneath rocks and snow.</li>
+                        <li>During the growing season, they gather plants and store them in haypiles for winter food.</li>
+                        <li>Their high-pitched calls can help hikers notice them among the rocks.</li>
+                        <li>Learn more: <a href="https://home.nps.gov/articles/american-pika-at-mount-rainier.htm" target="_blank" rel="noopener noreferrer">National Park Service</a>.</li>
+                    </ul>
+                </li>
+                <li>
+                    <h3>White-tailed Ptarmigans</h3>
+                    <ul>
+                        <li>These alpine birds stay in high-elevation habitats year-round, though deep winter snow may move them below treeline.</li>
+                        <li>Their seasonal plumage helps camouflage them: brown and gray in summer, mostly white in winter.</li>
+                        <li>They are the smallest grouse in North America.</li>
+                        <li>They often walk to conserve energy and can use their feathered feet on snow and cold ground.</li>
+                        <li>Learn more: <a href="https://home.nps.gov/romo/learn/nature/ptarmigan.htm" target="_blank" rel="noopener noreferrer">Rocky Mountain National Park</a>.</li>
+                    </ul>
+                </li>
+            </ol>
+        </section>
+
+        <section id="video" class="content-section">
+            <h2>Colorado's 14ers Video</h2>
+            <div class="video-wrap">
+                <iframe
+                    src="https://www.youtube.com/embed/xDfKFkEY-Qg"
+                    title="Video about Colorado's 14ers"
+                    loading="lazy"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    referrerpolicy="strict-origin-when-cross-origin"
+                    allowfullscreen>
+                </iframe>
+            </div>
+        </section>
+    </main>
 </body>
 </html>
